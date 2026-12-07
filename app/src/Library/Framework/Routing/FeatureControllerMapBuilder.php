@@ -52,7 +52,16 @@ class FeatureControllerMapBuilder {
             . "    }\n"
             . "}\n";
 
-        file_put_contents(__DIR__ . "/Generated/{$mapClassName}.php", $php);
+        $generatedDir = __DIR__ . '/Generated';
+        if (!is_dir($generatedDir)) {
+            mkdir($generatedDir, 0775, true);
+        }
+
+        $target  = $generatedDir . "/{$mapClassName}.php";
+        $written = @file_put_contents($target, $php);
+        if ($written === false && !is_file($target)) {
+            throw new \RuntimeException("Cannot write {$target}");
+        }
 
         return "Found {$featureCounter} features and {$controllerCounter} controllers. Class {$mapClassName} generated.";
     }

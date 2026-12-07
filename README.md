@@ -10,7 +10,7 @@
 ```powershell
 Copy-Item .env.example .env
 docker compose up -d --build
-docker compose exec -u www-data php composer install
+docker compose exec -u www-data php composer install --no-cache
 docker compose exec -u www-data php php ./src/console/build-backend.php
 cd frontend; npm install; npm run build; cd ..
 ```
@@ -67,7 +67,11 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8080/api/frontend/register' -Method Pos
 перешифровать значение можно через `php src/console/config-encrypt.php <значение>`
 внутри контейнера.
 
-Логи запросов пишутся в `/tmp/vyatgu-logs/requests.log` внутри php-контейнера.
+Логи запросов пишутся внутри php-контейнера в `/tmp/vyatgu-logs-<uid>/requests.log`:
+
+```powershell
+docker compose exec php sh -c 'find /tmp -name requests.log -exec tail -n 20 {} \;'
+```
 
 ## Мониторинг
 

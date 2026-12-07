@@ -37,6 +37,7 @@ services:
     environment:
       APPLICATION_ENV: ${APPLICATION_ENV}
       CONFIG_CIPHER: ${CONFIG_CIPHER}
+      COMPOSER_HOME: /tmp/composer
     depends_on:
       postgres:
         condition: service_healthy

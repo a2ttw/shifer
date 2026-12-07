@@ -23,7 +23,13 @@ final class LogHelper {
     public static function logger(string $logName): Logger {
         $lineFormatter = new LineFormatter(self::LOGGER_MESSAGE_FORMAT, self::LOGGER_DATE_FORMAT);
 
-        $steamHandler = new StreamHandler(sys_get_temp_dir() . "/vyatgu-logs/{$logName}.log", Level::Debug);
+        $logUid = function_exists('posix_geteuid') ? posix_geteuid() : (PHP_SAPI === 'cli' ? 'cli' : 'web');
+        $logDir = sys_get_temp_dir() . "/vyatgu-logs-{$logUid}";
+        if (!is_dir($logDir) && !@mkdir($logDir, 0777, true) && !is_dir($logDir)) {
+            throw new \RuntimeException("Cannot create {$logDir}");
+        }
+
+        $steamHandler = new StreamHandler($logDir . "/{$logName}.log", Level::Debug);
         $steamHandler->setFormatter($lineFormatter);
 
         $logger = new Logger($logName);
