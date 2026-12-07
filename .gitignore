@@ -1,0 +1,10 @@
+.env
+app/vendor/
+app/src/logs/
+app/src/metrics/
+app/public/dist/
+frontend/node_modules/
+*.log
+.DS_Store
+.idea/
+.vscode/

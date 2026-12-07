@@ -1,0 +1,97 @@
+{
+  "uid": "service-overview",
+  "title": "Обзор сервиса",
+  "description": "Метрики запросов и операций с досками",
+  "tags": ["trello", "app"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Запросов в секунду",
+      "description": "Суммарный RPS по всем маршрутам.",
+      "gridPos": { "h": 7, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(rate(http_requests_total[1m]))" }],
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Доля ошибок 5xx",
+      "description": "Доля ответов 5xx",
+      "gridPos": { "h": 7, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(http_requests_total{status=~\"5..\"}[1m])) / sum(rate(http_requests_total[1m]))"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit" }, "overrides": [] },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Среднее время ответа",
+      "description": "sum(rate(duration_sum)) / sum(rate(duration_count)) в разрезе маршрутов.",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{route}}",
+          "expr": "sum by (route) (rate(http_request_duration_seconds_sum[5m])) / sum by (route) (rate(http_request_duration_seconds_count[5m]))"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" } }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Бизнес-операции (новые метрики)",
+      "description": "Операции с досками, колонками и регистрации",
+      "gridPos": { "h": 9, "w": 14, "x": 0, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "legendFormat": "доски созданы", "expr": "rate(boards_created_total[5m])" },
+        { "refId": "B", "legendFormat": "доски удалены", "expr": "rate(boards_deleted_total[5m])" },
+        { "refId": "C", "legendFormat": "колонки созданы", "expr": "rate(board_columns_created_total[5m])" },
+        { "refId": "D", "legendFormat": "колонки удалены", "expr": "rate(board_columns_deleted_total[5m])" },
+        { "refId": "E", "legendFormat": "колонки перемещены", "expr": "rate(board_columns_moved_total[5m])" },
+        { "refId": "F", "legendFormat": "регистрации", "expr": "rate(users_registered_total[5m])" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+      "options": { "legend": { "displayMode": "list", "placement": "right" } }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Запросы по маршрутам и статусам",
+      "description": "Во сколько раз больше ошибок и какие маршруты нагружены за последние 5 минут.",
+      "gridPos": { "h": 9, "w": 10, "x": 14, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "instant": true,
+          "expr": "sum by (method, route, status) (increase(http_requests_total[5m]))"
+        }
+      ],
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "options": { "showHeader": true }
+    }
+  ]
+}

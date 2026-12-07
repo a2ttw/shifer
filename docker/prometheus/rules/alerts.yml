@@ -1,0 +1,56 @@
+groups:
+  - name: availability
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Цель {{ $labels.job }} недоступна"
+          description: "Нет метрик с {{ $labels.instance }} больше минуты"
+
+  - name: application
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[1m]))
+            /
+            sum(rate(http_requests_total[1m]))
+          ) > 0.05
+          and
+          sum(rate(http_requests_total[1m])) > 0.2
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Доля 5xx — {{ $value | humanizePercentage }}"
+          description: "Более 5% ответов 5xx в течение 2 минут"
+
+      - alert: HighLatency
+        expr: |
+          sum(rate(http_request_duration_seconds_sum[2m]))
+          /
+          sum(rate(http_request_duration_seconds_count[2m]))
+          > 1
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Средняя latency — {{ $value | humanizeDuration }}"
+          description: "Среднее время ответа выше 1 секунды"
+
+  - name: business
+    rules:
+      - alert: BoardsActivityStopped
+        expr: |
+          sum(increase(boards_created_total[30m])) == 0
+          and
+          sum(increase(http_requests_total[30m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Доски не создаются при живом трафике"
+          description: "За 30 минут не создано ни одной доски, запросы идут"
