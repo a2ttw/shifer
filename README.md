@@ -1,11 +1,12 @@
 # ТреЛоЛо
 
-Учебное приложение: PHP + PostgreSQL на бэкенде, React (Vite) на фронтенде.
-Есть регистрация/вход, доски и колонки, логирование запросов и мониторинг.
+Я собрал учебное веб-приложение в стиле Trello. В нём есть регистрация и вход,
+доски, колонки на доске и карточки в колонках. Фронтенд — SPA на React,
+бэкенд — PHP + PostgreSQL, всё запускается в Docker.
 
 ## Запуск
 
-Нужны Docker Desktop и Node.js. В PowerShell из папки проекта:
+Нужны Docker Desktop и Node.js. Из папки проекта в PowerShell:
 
 ```powershell
 Copy-Item .env.example .env
@@ -14,8 +15,6 @@ docker compose exec -u www-data php composer install --no-cache
 docker compose exec -u www-data php php ./src/console/build-backend.php
 cd frontend; npm install; npm run build; cd ..
 ```
-
-Если установлен `make`, то вместо этих команд: `make init && make up && make composer && make bb`.
 
 Адреса:
 
@@ -30,12 +29,27 @@ cd frontend; npm install; npm run build; cd ..
 docker compose -f compose.yaml -f compose.monitoring.yaml up -d
 ```
 
-Правки конфигов Prometheus применяются командой `make mon-reload`
-или `docker compose -f compose.yaml -f compose.monitoring.yaml exec -T prometheus wget -qO- --post-data= http://127.0.0.1:9090/-/reload`.
+## Что реализовано
+
+- Единое окружение на Docker: nginx, php-fpm, PostgreSQL, cron внутри php-контейнера.
+- Eloquent, миграции и модели `users`, `boards`, `board_columns`, `cards`, `sessions`.
+- Статический конфиг с зашифрованными значениями; ключ шифрования берётся из
+  `CONFIG_CIPHER`. Перешифровать значение можно командой
+  `php src/console/config-encrypt.php <значение>` внутри контейнера.
+- Сессии хранятся в PostgreSQL, есть задача очистки старых сессий по крону.
+- Monolog пишет логи; каждый HTTP-запрос попадает в канал `requests` вместе с
+  телом ответа. Логи лежат в `/tmp/vyatgu-logs-<uid>/` внутри php-контейнера.
+- API: пользователь ( register / login / logout / user ), доски, колонки,
+  карточки. Все методы, кроме register и login, требуют авторизации.
+  Колонки можно двигать влево/вправо, карточки — между колонками.
+- Фронтенд: React Router, AuthProvider, страницы досок и колонок, создание
+  досок/колонок/карточек, перетаскивание карточек, Zustand-сторы в `entities`.
+- Prometheus собирает метрики запросов и операций с досками, в Grafana настроен
+  дашборд «Обзор сервиса» и алерты.
 
 ## API
 
-Все методы под `/api/frontend/`, нужен вход в аккаунт.
+Все методы находятся под `/api/frontend/`, данные передаются JSON-ом.
 
 | Метод | URL | Параметры |
 | --- | --- | --- |
@@ -51,36 +65,25 @@ docker compose -f compose.yaml -f compose.monitoring.yaml up -d
 | POST | `/create-board-column` | `board_id`, `title`, `color` |
 | POST | `/edit-board-column` | `board_id`, `column_id`, `title`, `color` |
 | POST | `/delete-board-column` | `board_id`, `column_id` |
-| POST | `/move-board-column` | `board_id`, `column_id`, `direction` (`left` / `right`) |
+| POST | `/move-board-column` | `board_id`, `column_id`, `direction` |
+| GET | `/cards` | `board_id`, `column_id` (необязательно) |
+| POST | `/create-card` | `board_id`, `column_id`, `title`, `content`, `color` |
+| POST | `/edit-card` | `board_id`, `card_id`, `title`, `content`, `color` |
+| POST | `/delete-card` | `board_id`, `card_id` |
+| POST | `/move-card` | `board_id`, `card_id`, `column_id`, `sort_index` |
 
-Пример:
-
-```powershell
-Invoke-RestMethod -Uri 'http://127.0.0.1:8080/api/frontend/register' -Method Post `
-  -ContentType 'application/json' -Body '{"name":"Иван","email":"ivan@example.com","password":"password123"}'
-```
-
-## Конфиг и логи
-
-`APPLICATION_ENV` задаёт окружение, `CONFIG_CIPHER` — ключ шифрования.
-Значения в `app/src/config/database.php` зашифрованы этим ключом;
-перешифровать значение можно через `php src/console/config-encrypt.php <значение>`
-внутри контейнера.
-
-Логи запросов пишутся внутри php-контейнера в `/tmp/vyatgu-logs-<uid>/requests.log`:
+Пример вызова:
 
 ```powershell
-docker compose exec php sh -c 'find /tmp -name requests.log -exec tail -n 20 {} \;'
+Invoke-RestMethod -Uri 'http://127.0.0.1:8080/api/frontend/boards' -WebSession $s
 ```
 
-## Мониторинг
+## Тесты и проверки
 
-Метрики приложения отдаёт `/metrics.php` (снаружи закрыт, доступен только
-Prometheus через nginx:8081). Собираются HTTP-запросы, время ответа и
-операции с досками/колонками. В Prometheus настроены алерты `TargetDown`,
-`HighErrorRate`, `HighLatency`, `BoardsActivityStopped`; в Grafana есть
-дашборд «Обзор сервиса». Проверка метрик:
+```powershell
+docker compose exec -u www-data php php ./vendor/bin/phpunit -c ./phpunit.xml
+cd frontend; npm run lint; npm run arch; npm run build; cd ..
+```
 
-```
-http://127.0.0.1:9090/api/v1/query?query=boards_created_total
-```
+`$s` в примере выше — кука сессии, полученная через
+`Invoke-RestMethod ... /api/frontend/login -SessionVariable s`.

@@ -4,10 +4,10 @@ namespace App\Library\Api\Parameters;
 
 abstract class NumericParameterAbstract extends ParameterAbstract {
     /** @var float|int */
-    private mixed $minValue;
+    private mixed $minValue = null;
 
     /** @var float|int */
-    private mixed $maxValue;
+    private mixed $maxValue = null;
 
     private bool $isMinStrict = false;
 
@@ -40,6 +40,11 @@ abstract class NumericParameterAbstract extends ParameterAbstract {
     }
 
     protected function validateInternal(string $parameterName, mixed $unverifiedParameterValue, array &$validatedData, array &$errors): void {
+        if ($unverifiedParameterValue === null && $this->isNullable()) {
+            $validatedData[$parameterName] = null;
+            return;
+        }
+
         if (!is_numeric($unverifiedParameterValue)) {
             $errors[$parameterName][] = $this->getNumericError();
             return;

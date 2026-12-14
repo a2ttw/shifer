@@ -5,6 +5,7 @@ app/src/metrics/
 app/public/dist/
 frontend/node_modules/
 *.log
+.phpunit.result.cache
 .DS_Store
 .idea/
 .vscode/

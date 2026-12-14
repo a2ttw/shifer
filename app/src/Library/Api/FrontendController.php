@@ -4,6 +4,11 @@ namespace App\Library\Api;
 
 use App\Library\Api\Requests\AuthRequest;
 use App\Library\Api\Requests\BoardColumnsRequest;
+use App\Library\Api\Requests\CardsRequest;
+use App\Library\Api\Requests\CreateCardRequest;
+use App\Library\Api\Requests\DeleteCardRequest;
+use App\Library\Api\Requests\EditCardRequest;
+use App\Library\Api\Requests\MoveCardRequest;
 use App\Library\Api\Requests\BoardsRequest;
 use App\Library\Api\Requests\CreateBoardColumnRequest;
 use App\Library\Api\Requests\CreateBoardRequest;
@@ -15,6 +20,7 @@ use App\Library\Api\Requests\MoveBoardColumnRequest;
 use App\Library\Api\Requests\RegistrationRequest;
 use App\Library\Api\Responses\BoardColumnResponseModel;
 use App\Library\Api\Responses\BoardResponseModel;
+use App\Library\Api\Responses\CardResponseModel;
 use App\Library\Api\Responses\UserResponseModel;
 use App\Library\Api\View\JsonView;
 use App\Library\Auth\UserAuth;
@@ -125,6 +131,46 @@ final class FrontendController extends ControllerAbstract {
         $moveColumnRequest = new MoveBoardColumnRequest($request, HttpMethodsEnum::POST);
         $moveColumnRequest->validate();
         $moveColumnRequest->execute();
+
+        return new JsonView([]);
+    }
+
+    public function cardsAction(HttpRequest $request): ViewAbstract {
+        $cardsRequest = new CardsRequest($request, HttpMethodsEnum::GET);
+        $cardsRequest->validate();
+        $cardsRequest->execute();
+
+        return new JsonView(['cards' => CardResponseModel::getList($cardsRequest->getCards())]);
+    }
+
+    public function createCardAction(HttpRequest $request): ViewAbstract {
+        $createCardRequest = new CreateCardRequest($request, HttpMethodsEnum::POST);
+        $createCardRequest->validate();
+        $createCardRequest->execute();
+
+        return new JsonView(CardResponseModel::getInfo($createCardRequest->getCard()));
+    }
+
+    public function editCardAction(HttpRequest $request): ViewAbstract {
+        $editCardRequest = new EditCardRequest($request, HttpMethodsEnum::POST);
+        $editCardRequest->validate();
+        $editCardRequest->execute();
+
+        return new JsonView(CardResponseModel::getInfo($editCardRequest->getCard()));
+    }
+
+    public function deleteCardAction(HttpRequest $request): ViewAbstract {
+        $deleteCardRequest = new DeleteCardRequest($request, HttpMethodsEnum::POST);
+        $deleteCardRequest->validate();
+        $deleteCardRequest->execute();
+
+        return new JsonView([]);
+    }
+
+    public function moveCardAction(HttpRequest $request): ViewAbstract {
+        $moveCardRequest = new MoveCardRequest($request, HttpMethodsEnum::POST);
+        $moveCardRequest->validate();
+        $moveCardRequest->execute();
 
         return new JsonView([]);
     }

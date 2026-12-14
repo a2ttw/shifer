@@ -1,12 +1,28 @@
+import { useEffect } from 'react'
 import { Route, Routes } from 'react-router'
+import { useBoardStore } from '../entities/board'
+import { useCardStore } from '../entities/card'
+import { useColumnStore } from '../entities/column'
 import { LoginPage } from '../pages/login'
+import { BoardPage } from '../pages/board'
 import { MainPage } from '../pages/main'
 import { NotFoundPage } from '../pages/not-found'
 import { RegisterPage } from '../pages/register'
+import { useAuth } from '../shared/lib/auth'
 import { Header } from '../widgets/header'
 import { RequireAuth } from './RequireAuth'
 
 export function App() {
+  const { user } = useAuth()
+
+  useEffect(() => {
+    if (!user) {
+      useBoardStore.getState().reset()
+      useColumnStore.getState().reset()
+      useCardStore.getState().reset()
+    }
+  }, [user])
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       <Header />
@@ -15,6 +31,7 @@ export function App() {
         <Routes>
           <Route element={<RequireAuth />}>
             <Route index element={<MainPage />} />
+            <Route path="boards/:boardId" element={<BoardPage />} />
           </Route>
 
           <Route path="login" element={<LoginPage />} />
